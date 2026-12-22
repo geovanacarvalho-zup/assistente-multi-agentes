@@ -1,13 +1,19 @@
 # Assistente Inteligente de Tarefas
 
-Assistente de terminal em Python integrado a uma arquitetura multi-agente na **StackSpot AI** 
+Assistente de terminal em Python integrado a uma arquitetura multi-agente na **StackSpot AI**.
 
 ## O que ele faz
 
 * Cria, lista, atualiza e busca tarefas por categoria
 * Mostra estatísticas reais lidas direto do banco de dados
 * Pede confirmação (`s/n`) antes de cancelar (*soft delete*) ou excluir tarefas
-* Salva as tarefas em `persistencia/` + `tarefas_v3.db` e registra as chamadas em `logs/tool_executions.jsonl`
+* Exibe no terminal o raciocínio (*reasoning*) do Orquestrador e dos sub-agentes (pode ser ligado/desligado a qualquer momento)
+* Salva as tarefas em `persistencia/` + `tarefas_v3.db` e registra logs em `logs/tool_executions.jsonl` e `logs/reasoning_trace.jsonl`
+
+## Pré-requisitos
+
+* **Python 3.10 ou superior**
+* Conta e credenciais de API ativas na **StackSpot AI**
 
 ## Agentes (StackSpot AI)
 
@@ -28,17 +34,27 @@ Os *system prompts* completos ficam na pasta `agentes/`:
 
 ## Como rodar
 
-1. **Agentes na StackSpot AI:** crie os 8 agentes com os prompts de `agentes/` e os modelos acima, conecte todos ao **Orquestrador** e clique em **Salvar e Publicar**. *(Se estiver no mesmo workspace dos agentes originais, pode pular este passo.)*
-2. **Variáveis de ambiente:** copie `.env.example` para `.env` e preencha:
+1. **Agentes na StackSpot AI:** crie os 8 agentes com os prompts de `agentes/` e os modelos acima, conecte todos ao **Orquestrador** e clique em **Salvar e Publicar**. *(Se estiver no mesmo workspace dos agentes originais, pode pular este passo — apenas garanta que o prompt atualizado do `agente_orquestrador.md` com suporte a `reasoning` esteja publicado.)*
+
+2. **Variáveis de ambiente:** copie `.env.example` para `.env` na raiz do projeto e preencha:
    ```env
    STACKSPOT_REALM=seu_realm
    STACKSPOT_CLIENT_ID=seu_client_id
    STACKSPOT_CLIENT_KEY=sua_client_key
    STACKSPOT_AGENT_SLUG=slug_do_orquestrador
+
+   # Opcionais (valores padrão abaixo)
+   SHOW_REASONING=true
+   REASONING_LOG_PATH=logs/reasoning_trace.jsonl
    ```
-3. **Execução (PowerShell):**
-   ```powershell
-   .\venv\Scripts\Activate.ps1
+
+3. **Instalação das dependências:** na pasta raiz do projeto, instale os pacotes necessários (só precisa rodar na primeira vez):
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Execução:** na pasta raiz do projeto, inicie o assistente:
+   ```bash
    python main.py
    ```
 
@@ -52,4 +68,10 @@ Os *system prompts* completos ficam na pasta `agentes/`:
 * `Mostre minhas estatisticas`
 * `Cancele a tarefa <id ou nome>`
 
-Comandos internos: `menu` (mostra as opções novamente) e `sair` (encerra).
+### Comandos internos
+
+Acima de cada entrada do usuário é exibida a barra de atalhos com o status atual do *reasoning*:
+
+* `menu` — exibe novamente as opções do assistente
+* `reasoning` — liga ou desliga a exibição do raciocínio dos agentes no terminal *(o log em `logs/reasoning_trace.jsonl` continua sendo gravado normalmente)*
+* `sair` — encerra o programa
