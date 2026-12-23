@@ -43,6 +43,10 @@ def exibir_menu():
     print("  • Cancelar / Excluir | Ex: 'Cancele a tarefa [ID]'")
     print("  • Buscar categoria   | Ex: 'Mostre tarefas da categoria Estudos'")
     print("  • Estatísticas       | Ex: 'Mostre minhas estatísticas'")
+
+
+def exibir_barra_comandos(reasoning_ativo: bool = True):
+    estado_reasoning = "ATIVADO" if reasoning_ativo else "DESATIVADO"
     print("--------------------------------------------------------")
-    print("Comandos: 'menu' para ver as opções novamente | 'sair' para encerrar")
+    print(f"Digite 'menu' (opções) | 'reasoning' (ligar/desligar: {estado_reasoning}) | 'sair'")
     print("--------------------------------------------------------")

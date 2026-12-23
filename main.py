@@ -3,9 +3,10 @@ import re
 import unicodedata
 from client import StackSpotAssistantClient
 from logger import ToolLogger
+from reasoning import ReasoningTracker
 from storage import TaskStorage
 from tools import TaskTools
-from ui import Spinner, exibir_menu
+from ui import Spinner, exibir_barra_comandos, exibir_menu
 
 ACOES_DESTRUTIVAS = {"cancel_task", "delete_task"}
 ALIASES_FERRAMENTAS = {
@@ -60,11 +61,13 @@ def main():
     storage = TaskStorage()
     tools = TaskTools(storage)
     logger = ToolLogger()
+    reasoning_tracker = ReasoningTracker()
 
     exibir_menu()
 
     while True:
         try:
+            exibir_barra_comandos(reasoning_tracker.exibir_no_terminal)
             entrada = input("Usuário: ").strip()
         except (KeyboardInterrupt, EOFError):
             print("\nAté logo!")
@@ -77,6 +80,11 @@ def main():
             break
         if entrada.lower() == "menu":
             exibir_menu()
+            continue
+        if entrada.lower() == "reasoning":
+            ativo = reasoning_tracker.alternar_exibicao()
+            estado = "ATIVADO" if ativo else "DESATIVADO"
+            print(f"🧠 Exibição de reasoning: {estado}\n")
             continue
 
         entrada_norm = _normalizar(entrada)
@@ -108,9 +116,16 @@ def main():
         categoria_executada = False
 
         try:
-            for _ in range(4):
+            for etapa in range(1, 5):
                 with Spinner("Consultando rede de agentes..."):
                     decisao = client.consultar_agente(proxima_mensagem)
+
+                reasoning_tracker.processar(
+                    etapa=etapa,
+                    entrada_usuario=entrada,
+                    status=decisao.status,
+                    reasoning=decisao.reasoning,
+                )
 
                 if decisao.status in ("responder", "esclarecer"):
                     # Garante dados reais mesmo se a IA tentar responder estatísticas sem chamar a ferramenta
@@ -128,7 +143,9 @@ def main():
                         proxima_mensagem = (
                             "Resultado da execução das ferramentas (JÁ EXECUTADO COM SUCESSO — "
                             "não chame a ferramenta de novo, apenas formate os números reais abaixo "
-                            "para o usuário, sem usar placeholders como X, Y, Z):\n"
+                            "para o usuário, sem usar placeholders como X, Y, Z. "
+                            "Retorne no formato JSON padrão com status 'responder', campo 'reasoning' "
+                            "preenchido e o Markdown final dentro de 'mensagem'):\n"
                             f"{resumo}"
                         )
                         continue
@@ -150,7 +167,9 @@ def main():
                             "Resultado da execução das ferramentas (JÁ EXECUTADO COM SUCESSO — "
                             "não chame a ferramenta de novo. Monte uma tabela Markdown copiando "
                             "EXATAMENTE os IDs reais, títulos, prazos, horários, durações, categorias, "
-                            "prioridades e status retornados, sem omitir nenhuma tarefa e sem inventar IDs 1, 2, 3):\n"
+                            "prioridades e status retornados, sem omitir nenhuma tarefa e sem inventar IDs 1, 2, 3. "
+                            "Retorne no formato JSON padrão com status 'responder', campo 'reasoning' "
+                            "preenchido e o Markdown final dentro de 'mensagem'):\n"
                             f"{resumo}"
                         )
                         continue
@@ -220,7 +239,9 @@ def main():
                 proxima_mensagem = (
                     "Resultado da execução das ferramentas (JÁ EXECUTADO COM SUCESSO — "
                     "não chame a ferramenta de novo, apenas formate a resposta final para o usuário, "
-                    "copiando exatamente todos os IDs, valores e tarefas retornados):\n"
+                    "copiando exatamente todos os IDs, valores e tarefas retornados. "
+                    "Retorne no formato JSON padrão com status 'responder', campo 'reasoning' "
+                    "preenchido e o Markdown final dentro de 'mensagem'):\n"
                     f"{resumo}"
                 )
             else:

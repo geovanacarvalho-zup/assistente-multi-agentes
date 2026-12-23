@@ -12,9 +12,15 @@ load_dotenv()
 
 
 def _extrair_json_limpo(texto_bruto: str) -> str:
-    bloco = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", texto_bruto, re.DOTALL)
+    bloco = re.search(r"```(?:json)?\s*(\{.*\})\s*```", texto_bruto, re.DOTALL)
     if bloco:
         return bloco.group(1).strip()
+
+    inicio = texto_bruto.find("{")
+    fim = texto_bruto.rfind("}")
+    if inicio != -1 and fim != -1 and fim > inicio:
+        return texto_bruto[inicio : fim + 1].strip()
+
     return texto_bruto.strip()
 
 
